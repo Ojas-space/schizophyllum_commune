@@ -49,3 +49,22 @@ button,input{font:inherit}button{color:inherit}button:focus-visible,input:focus-
 .metric-label,.metric-foot{display:block;color:var(--dim);font:8px var(--mono);letter-spacing:.13em}
 .metric-value{display:flex;align-items:baseline;gap:6px;margin:9px 0 6px;color:#edf5f0;font-size:27px;line-height:1;letter-spacing:-.04em;font-weight:500}
 .metric-value small{color:var(--muted);font:10px var(--mono);letter-spacing:0}.metric-foot{color:#687685;font-size:7px}
+
+
+.side-column{display:flex;flex-direction:column;gap:13px;min-width:0}
+.panel{border:1px solid var(--line);border-radius:var(--radius-md);background:var(--panel);box-shadow:var(--shadow-panel);backdrop-filter:blur(22px)}
+.camera-card{padding:17px}.panel-heading{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:14px}
+.panel-kicker{margin-bottom:6px;font-size:8px;letter-spacing:.14em;color:#82958f}.panel-heading h2{margin:0;font-size:16px;font-weight:500;letter-spacing:-.025em}
+.icon-button{width:32px;height:32px;display:grid;place-items:center;border:1px solid var(--line-strong);border-radius:10px;background:rgba(255,255,255,.025);color:#a8b5b5;cursor:pointer;transition:.2s ease}
+.icon-button:hover{color:var(--mint);border-color:rgba(157,229,194,.42);background:rgba(157,229,194,.08)}
+.camera-viewport{position:relative;height:188px;overflow:hidden;border:1px solid rgba(183,210,197,.11);border-radius:12px;background:radial-gradient(ellipse at 50% 40%,#1c2a2d,#0c131a 76%)}
+#cameraFeed{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+#handCanvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;transform:scaleX(-1)}
+.camera-placeholder{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;color:#b5c5c0;background:linear-gradient(145deg,rgba(16,29,31,.92),rgba(10,17,24,.9));text-align:center}
+.camera-placeholder.is-hidden{display:none}.camera-placeholder-icon{color:var(--mint);font-size:24px}.camera-placeholder strong{font-size:11px;font-weight:500}
+.camera-placeholder span:last-child{color:var(--muted);font-size:9px}
+.camera-view-tag{position:absolute;left:10px;bottom:10px;display:inline-flex;align-items:center;gap:7px;padding:6px 8px;border:1px solid rgba(255,255,255,.12);border-radius:6px;background:rgba(5,10,14,.6);color:#d7e1dc;font:8px var(--mono);letter-spacing:.1em;backdrop-filter:blur(10px)}
+.camera-view-tag i{width:5px;height:5px}.camera-view-tag i.is-warning{background:#efbd77;box-shadow:none}
+.camera-meta{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px 1px 0;color:var(--dim);font:8px var(--mono);letter-spacing:.1em}
+.camera-meta span:last-child{color:#9eacae;text-align:right;letter-spacing:.02em;text-transform:none;font-family:var(--sans);font-size:10px}
+.camera-card.is-collapsed .camera-viewport,.camera-card.is-collapsed .camera-meta{display:none}.camera-card.is-collapsed{padding-bottom:17px}
