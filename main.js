@@ -19,8 +19,8 @@ let particleVelocities = [];
 let particleColors = [];
 let targetExpansion = 1.0;
 let currentExpansion = 1.0;
-let colorHue = 220;
-let targetColorHue = 220;
+let colorHue = 190;
+let targetColorHue = 190;
 
 // FPS Counter
 let lastTime = performance.now();
@@ -30,6 +30,7 @@ let fps = 60;
 // UI and rendering state
 let simulationPaused = false;
 let paletteBaseHue = 190;
+let paletteHueSpread = 95;
 let frameSampleTime = performance.now();
 let frameSampleCount = 0;
 let cameraAvailable = false;
@@ -103,8 +104,13 @@ function initThreeJS() {
 
 
 
-    // Handle window resize
+    // Keep the renderer sized to its stage across viewport and layout changes.
     window.addEventListener('resize', onWindowResize);
+    const stage = canvas.closest('.canvas-stage');
+    if (stage && 'ResizeObserver' in window) {
+        const observer = new ResizeObserver(onWindowResize);
+        observer.observe(stage);
+    }
 }
 
 function createParticleSystem() {
@@ -198,8 +204,17 @@ async function initHandTracking() {
         });
 
         videoElement.srcObject = stream;
-        await videoElement.play().catch(() => {});
+        videoElement.muted = true;
+        await videoElement.play();
         cameraAvailable = true;
+        stream.getVideoTracks().forEach((track) => {
+            track.addEventListener('ended', () => {
+                cameraAvailable = false;
+                gestureData.handDetected = false;
+                window.ParticleUI?.setCameraStatus('unavailable', 'Camera stream ended');
+                window.ParticleUI?.setStatus('warning', 'CAMERA DISCONNECTED');
+            }, { once: true });
+        });
         window.ParticleUI?.setCameraStatus('connected', 'Camera connected · local processing');
 
         // Start processing video frames only after a live stream is available.
@@ -218,14 +233,25 @@ async function initHandTracking() {
 }
 
 async function processVideoFrame() {
-    if (videoElement.readyState === videoElement.HAVE_ENOUGH_DATA) {
-        canvasElement.width = videoElement.videoWidth;
-        canvasElement.height = videoElement.videoHeight;
+    if (!cameraAvailable || !videoElement || !hands) return;
 
-        await hands.send({ image: videoElement });
+    try {
+        if (videoElement.readyState === videoElement.HAVE_ENOUGH_DATA &&
+            videoElement.videoWidth > 0 && videoElement.videoHeight > 0) {
+            if (canvasElement.width !== videoElement.videoWidth) {
+                canvasElement.width = videoElement.videoWidth;
+            }
+            if (canvasElement.height !== videoElement.videoHeight) {
+                canvasElement.height = videoElement.videoHeight;
+            }
+            await hands.send({ image: videoElement });
+        }
+    } catch (error) {
+        console.error('Hand tracking frame failed:', error);
+        window.ParticleUI?.setStatus('warning', 'TRACKING RETRYING');
+    } finally {
+        if (cameraAvailable) requestAnimationFrame(processVideoFrame);
     }
-
-    requestAnimationFrame(processVideoFrame);
 }
 
 // ============================================
@@ -268,6 +294,7 @@ function onHandResults(results) {
 
     } else {
         gestureData.handDetected = false;
+        targetExpansion = 1;
     }
 
     canvasCtx.restore();
@@ -300,8 +327,10 @@ function processGestures(handsData) {
 
         gestureData.handOpenness = distance;
 
-        // Update color based on hand openness
-        targetColorHue = paletteBaseHue + (distance * 300);
+        // Map hand openness into the selected palette's narrower hue range.
+        const openness = Math.max(0, Math.min(1, (distance - 0.05) / 0.45));
+        targetColorHue = paletteBaseHue + (openness * paletteHueSpread);
+        targetExpansion = 1;
 
 
 
@@ -321,10 +350,19 @@ function processGestures(handsData) {
         );
 
         gestureData.handDistance = handDistance;
+        gestureData.palmCenter = {
+            x: (((palm1X + palm2X) / 2) - 0.5) * 800,
+            y: -(((palm1Y + palm2Y) / 2) - 0.5) * 600,
+            z: ((hand1[0].z + hand2[0].z) / 2) * 500
+        };
+        const opennessOne = Math.hypot(hand1[4].x - hand1[20].x, hand1[4].y - hand1[20].y);
+        const opennessTwo = Math.hypot(hand2[4].x - hand2[20].x, hand2[4].y - hand2[20].y);
+        gestureData.handOpenness = (opennessOne + opennessTwo) / 2;
+        const openness = Math.max(0, Math.min(1, (gestureData.handOpenness - 0.05) / 0.45));
+        targetColorHue = paletteBaseHue + (openness * paletteHueSpread);
 
-        // Map distance to expansion (0.5 to 3.0)
-        targetExpansion = 0.5 + (handDistance * 5);
-        targetExpansion = Math.max(0.3, Math.min(3.0, targetExpansion));
+        // Map distance to expansion (0.3 to 3.0).
+        targetExpansion = Math.max(0.3, Math.min(3.0, 0.5 + (handDistance * 5)));
 
 
     }
@@ -428,9 +466,10 @@ function updateParticles() {
                 // Much stronger base force (was 2, now 15)
                 const power = 15;
 
-                particleVelocities[i].x += (dx / distance) * force * attractionStrength * power;
-                particleVelocities[i].y += (dy / distance) * force * attractionStrength * power;
-                particleVelocities[i].z += (dz / distance) * force * attractionStrength * power;
+                const safeDistance = Math.max(distance, 0.001);
+                particleVelocities[i].x += (dx / safeDistance) * force * attractionStrength * power;
+                particleVelocities[i].y += (dy / safeDistance) * force * attractionStrength * power;
+                particleVelocities[i].z += (dz / safeDistance) * force * attractionStrength * power;
 
                 // B. Drag/Wake Effect (Follow hand movement)
                 // Add a portion of hand velocity to particles near the hand
@@ -591,14 +630,22 @@ function resetParticleField() {
     currentExpansion = 1;
     targetColorHue = paletteBaseHue;
     colorHue = paletteBaseHue;
+    gestureData.handDetected = false;
+    previousPalmCenter = null;
+    handVelocity = { x: 0, y: 0, z: 0 };
     window.ParticleUI?.updateMetrics({ scale: 1 });
     return true;
 }
 
 function setParticlePalette(name) {
-    const palettes = { aurora: 190, ember: 18, glacier: 205 };
+    const palettes = {
+        aurora: { base: 155, spread: 95 },
+        ember: { base: 5, spread: 42 },
+        glacier: { base: 195, spread: 36 }
+    };
     if (!Object.prototype.hasOwnProperty.call(palettes, name)) return false;
-    paletteBaseHue = palettes[name];
+    paletteBaseHue = palettes[name].base;
+    paletteHueSpread = palettes[name].spread;
     targetColorHue = paletteBaseHue;
     return true;
 }
