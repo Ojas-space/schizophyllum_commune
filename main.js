@@ -198,14 +198,22 @@ async function initHandTracking() {
         });
 
         videoElement.srcObject = stream;
+        await videoElement.play().catch(() => {});
+        cameraAvailable = true;
+        window.ParticleUI?.setCameraStatus('connected', 'Camera connected · local processing');
 
-
-
-        // Start processing video frames
+        // Start processing video frames only after a live stream is available.
         processVideoFrame();
+        return true;
 
     } catch (error) {
+        cameraAvailable = false;
         console.error('Camera access denied:', error);
+        const message = error && error.name === 'NotAllowedError'
+            ? 'Camera permission was denied'
+            : 'Camera unavailable · check your device';
+        window.ParticleUI?.setCameraStatus('permission', message);
+        return false;
     }
 }
 
@@ -229,7 +237,17 @@ function onHandResults(results) {
     canvasCtx.save();
     canvasCtx.clearRect(0, 0, canvasElement.width, canvasElement.height);
 
-    if (results.multiHandLandmarks && results.multiHandLandmarks.length > 0) {
+    const detectedHands = results.multiHandLandmarks ? results.multiHandLandmarks.length : 0;
+    window.ParticleUI?.updateMetrics({ hands: detectedHands });
+    const hint = document.getElementById('stageHint');
+    if (hint) {
+        hint.classList.toggle('is-hidden', detectedHands > 0);
+        hint.textContent = detectedHands > 0
+            ? 'Hands detected · move to shape the field'
+            : 'Bring your hands into the camera frame';
+    }
+
+    if (detectedHands > 0) {
         gestureData.handDetected = true;
 
         // Draw hand landmarks
