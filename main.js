@@ -346,34 +346,43 @@ let time = 0;
 function animate() {
     requestAnimationFrame(animate);
 
-    time += 0.01;
-
-    // Smooth interpolation
-    currentExpansion += (targetExpansion - currentExpansion) * 0.05;
-    colorHue += (targetColorHue - colorHue) * 0.02;
-
-    // Calculate hand velocity
-    if (gestureData.handDetected && gestureData.palmCenter) {
-        if (previousPalmCenter) {
-            handVelocity = {
-                x: gestureData.palmCenter.x - previousPalmCenter.x,
-                y: gestureData.palmCenter.y - previousPalmCenter.y,
-                z: gestureData.palmCenter.z - previousPalmCenter.z
-            };
-        }
-        previousPalmCenter = { ...gestureData.palmCenter };
-    } else {
-        previousPalmCenter = null;
-        handVelocity = { x: 0, y: 0, z: 0 };
+    const now = performance.now();
+    frameSampleCount += 1;
+    const sampleElapsed = now - frameSampleTime;
+    if (sampleElapsed >= 1000) {
+        fps = Math.round((frameSampleCount * 1000) / sampleElapsed);
+        frameSampleCount = 0;
+        frameSampleTime = now;
+        window.ParticleUI?.updateMetrics({ fps, scale: currentExpansion });
     }
 
-    // Update particles
-    updateParticles();
+    if (!simulationPaused) {
+        time += 0.01;
 
-    // Rotate particle system slowly
-    particleSystem.rotation.y += 0.002; // Slightly faster rotation
+        // Smooth interpolation keeps gesture changes fluid.
+        currentExpansion += (targetExpansion - currentExpansion) * 0.05;
+        colorHue += (targetColorHue - colorHue) * 0.02;
 
-    // Render scene
+        // Calculate hand velocity for the particle wake effect.
+        if (gestureData.handDetected && gestureData.palmCenter) {
+            if (previousPalmCenter) {
+                handVelocity = {
+                    x: gestureData.palmCenter.x - previousPalmCenter.x,
+                    y: gestureData.palmCenter.y - previousPalmCenter.y,
+                    z: gestureData.palmCenter.z - previousPalmCenter.z
+                };
+            }
+            previousPalmCenter = { ...gestureData.palmCenter };
+        } else {
+            previousPalmCenter = null;
+            handVelocity = { x: 0, y: 0, z: 0 };
+        }
+
+        updateParticles();
+        particleSystem.rotation.y += 0.002;
+    }
+
+    // Keep rendering while paused so the last frame remains visible.
     renderer.render(scene, camera);
 }
 
