@@ -59,6 +59,45 @@
 
 
 
+  // Colour palette and particle size controls
+  document.querySelectorAll('[data-palette]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const palette = button.dataset.palette;
+      if (!window.ParticleApp?.setPalette?.(palette)) return;
+      document.querySelectorAll('[data-palette]').forEach((option) => {
+        const selected = option === button;
+        option.classList.toggle('is-selected', selected);
+        option.setAttribute('aria-pressed', String(selected));
+      });
+      toast(palette.charAt(0).toUpperCase() + palette.slice(1) + ' atmosphere selected');
+    });
+  });
+
+  const sizeSlider = byId('particleSize');
+  const sizeOutput = byId('particleSizeValue');
+  if (sizeSlider) {
+    const applySize = () => {
+      const size = Number(sizeSlider.value);
+      const applied = window.ParticleApp?.setParticleSize?.(size);
+      if (applied !== false && sizeOutput) sizeOutput.textContent = size.toFixed(1);
+    };
+    sizeSlider.addEventListener('input', applySize);
+    applySize();
+  }
+
+  // Collapse only the preview; camera processing continues in the background.
+  const cameraCard = byId('cameraCard');
+  const cameraToggle = byId('cameraToggleButton');
+  if (cameraCard && cameraToggle) {
+    cameraToggle.addEventListener('click', () => {
+      const collapsed = cameraCard.classList.toggle('is-collapsed');
+      cameraToggle.textContent = collapsed ? '＋' : '↗';
+      cameraToggle.setAttribute('aria-label', collapsed ? 'Show camera preview' : 'Hide camera preview');
+      cameraToggle.title = collapsed ? 'Show camera preview' : 'Hide camera preview';
+      toast(collapsed ? 'Camera preview hidden · tracking remains active' : 'Camera preview shown');
+    });
+  }
+
   // Simulation transport controls
   const pauseButton = byId('pauseButton');
   if (pauseButton) {
