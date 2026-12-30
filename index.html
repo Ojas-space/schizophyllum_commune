@@ -1,42 +1,220 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description"
-        content="Interactive 3D particle system controlled by hand gestures using Three.js and MediaPipe">
-    <title>Interactive 3D Particle System | Hand Gesture Control</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#080b12">
+  <meta name="description" content="A living 3D particle field controlled by real-time hand gestures.">
+  <title>Schizophyllum Commune — Particle Lab</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
 </head>
-
 <body>
-    <!-- Three.js Canvas -->
-    <canvas id="particleCanvas"></canvas>
+  <div class="ambient ambient-one" aria-hidden="true"></div>
+  <div class="ambient ambient-two" aria-hidden="true"></div>
 
-    <!-- Camera Feed Overlay -->
-    <div class="camera-container">
-        <video id="cameraFeed" autoplay playsinline></video>
-        <canvas id="handCanvas"></canvas>
-    </div>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="Schizophyllum Commune home">
+        <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span class="brand-copy">
+          <strong>SCHIZOPHYLLUM <span>COMMUNE</span></strong>
+          <small>INTERACTIVE PARTICLE LAB</small>
+        </span>
+      </a>
 
-    <!-- Loading Screen -->
-    <div id="loadingScreen" class="loading-screen">
-        <div class="loading-content">
-            <div class="spinner"></div>
-            <h2>Initializing Particle System</h2>
-            <p>Please allow camera access when prompted</p>
+      <div class="topbar-right">
+        <div class="system-status" role="status" aria-live="polite">
+          <span class="status-light" id="overallStatusDot"></span>
+          <span id="overallStatusText">INITIALIZING</span>
         </div>
+        <span class="topbar-divider" aria-hidden="true"></span>
+        <span class="build-label">FIELD STUDY <b>001</b></span>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <section class="stage-column" aria-label="Particle simulation">
+        <div class="stage-intro">
+          <div>
+            <p class="eyebrow"><span class="eyebrow-line"></span> REAL-TIME EXPERIMENT / 01</p>
+            <h1>Make the invisible<br><em>feel alive.</em></h1>
+            <p class="intro-copy">A responsive field of light, shaped by the movement of your hands. Step into frame and start exploring.</p>
+          </div>
+          <div class="intro-actions">
+            <button class="button button-quiet" id="resetButton" type="button" title="Reset the particle field">
+              <span aria-hidden="true">↺</span> Reset field
+            </button>
+            <button class="button button-primary" id="pauseButton" type="button" aria-pressed="false">
+              <span class="button-icon" aria-hidden="true">Ⅱ</span>
+              <span id="pauseButtonText">Pause</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="canvas-stage">
+          <div class="stage-grid" aria-hidden="true"></div>
+          <canvas id="particleCanvas" aria-label="Interactive 3D particle field"></canvas>
+          <div class="stage-topline">
+            <span class="stage-live"><i></i> LIVE RENDER</span>
+            <span class="stage-coordinate">X <b>000</b> / Y <b>000</b></span>
+          </div>
+          <div class="stage-bottomline">
+            <span>MOVE TO INTERACT</span>
+            <span class="stage-bottom-hint">ONE HAND · TWO HANDS · INFINITE FORMS</span>
+          </div>
+          <div class="stage-center-hint" id="stageHint">
+            <span class="hint-crosshair" aria-hidden="true">＋</span>
+            <span>Bring your hands into the camera frame</span>
+          </div>
+        </div>
+
+        <div class="metrics-grid" aria-label="Live simulation metrics">
+          <article class="metric-card">
+            <span class="metric-label">FRAME RATE</span>
+            <strong class="metric-value"><span id="fpsValue">—</span><small>FPS</small></strong>
+            <span class="metric-foot">RENDER PERFORMANCE</span>
+          </article>
+          <article class="metric-card">
+            <span class="metric-label">HANDS TRACKED</span>
+            <strong class="metric-value" id="handsValue">0<small> / 2</small></strong>
+            <span class="metric-foot">MEDIAPIPE VISION</span>
+          </article>
+          <article class="metric-card">
+            <span class="metric-label">FIELD SCALE</span>
+            <strong class="metric-value" id="scaleValue">1.0<small>×</small></strong>
+            <span class="metric-foot">GESTURE CONTROLLED</span>
+          </article>
+          <article class="metric-card">
+            <span class="metric-label">PARTICLES</span>
+            <strong class="metric-value" id="particleCountValue">3,000</strong>
+            <span class="metric-foot">ACTIVE POINTS</span>
+          </article>
+        </div>
+      </section>
+
+      <aside class="side-column" aria-label="Simulation controls">
+        <section class="panel camera-card" id="cameraCard">
+          <div class="panel-heading">
+            <div>
+              <p class="panel-kicker">INPUT SOURCE</p>
+              <h2>Live camera</h2>
+            </div>
+            <button class="icon-button" id="cameraToggleButton" type="button" aria-label="Hide camera preview" title="Toggle camera preview">↗</button>
+          </div>
+          <div class="camera-viewport">
+            <video id="cameraFeed" autoplay playsinline muted></video>
+            <canvas id="handCanvas"></canvas>
+            <div class="camera-placeholder" id="cameraPlaceholder">
+              <span class="camera-placeholder-icon" aria-hidden="true">⌁</span>
+              <strong>Camera preview</strong>
+              <span>Waiting for permission…</span>
+            </div>
+            <div class="camera-view-tag"><i></i> <span id="cameraStateText">STANDBY</span></div>
+          </div>
+          <div class="camera-meta">
+            <span>VIDEO INPUT</span>
+            <span id="cameraNote">Allow camera access to begin</span>
+          </div>
+        </section>
+
+        <section class="panel control-card">
+          <div class="panel-heading panel-heading-compact">
+            <div>
+              <p class="panel-kicker">PERSONALIZE THE FIELD</p>
+              <h2>Appearance</h2>
+            </div>
+            <span class="panel-index">02</span>
+          </div>
+
+          <div class="control-block">
+            <div class="control-label-row">
+              <label for="particleSize">Particle size</label>
+              <output id="particleSizeValue" for="particleSize">3.0</output>
+            </div>
+            <input class="range-input" id="particleSize" type="range" min="1" max="7" step="0.5" value="3">
+            <div class="range-scale"><span>FINE</span><span>BOLD</span></div>
+          </div>
+
+          <div class="control-block palette-block">
+            <span class="control-label">Colour atmosphere</span>
+            <div class="palette-options" role="group" aria-label="Particle colour palette">
+              <button class="palette-button is-selected" type="button" data-palette="aurora" aria-pressed="true">
+                <span class="palette-swatch swatch-aurora"></span><span>Aurora</span>
+              </button>
+              <button class="palette-button" type="button" data-palette="ember" aria-pressed="false">
+                <span class="palette-swatch swatch-ember"></span><span>Ember</span>
+              </button>
+              <button class="palette-button" type="button" data-palette="glacier" aria-pressed="false">
+                <span class="palette-swatch swatch-glacier"></span><span>Glacier</span>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel gestures-card">
+          <div class="panel-heading panel-heading-compact">
+            <div>
+              <p class="panel-kicker">HOW TO INTERACT</p>
+              <h2>Gesture guide</h2>
+            </div>
+            <span class="panel-index">03</span>
+          </div>
+          <div class="gesture-list">
+            <div class="gesture-item">
+              <span class="gesture-symbol" aria-hidden="true">✋</span>
+              <span><strong>Open palm</strong><small>Push particles away</small></span>
+              <span class="gesture-arrow">↗</span>
+            </div>
+            <div class="gesture-item">
+              <span class="gesture-symbol" aria-hidden="true">✊</span>
+              <span><strong>Closed fist</strong><small>Pull particles closer</small></span>
+              <span class="gesture-arrow">↙</span>
+            </div>
+            <div class="gesture-item">
+              <span class="gesture-symbol" aria-hidden="true">↔</span>
+              <span><strong>Two hands</strong><small>Expand or contract the field</small></span>
+              <span class="gesture-arrow">↔</span>
+            </div>
+            <div class="gesture-item">
+              <span class="gesture-symbol" aria-hidden="true">〰</span>
+              <span><strong>Move quickly</strong><small>Leave a particle wake</small></span>
+              <span class="gesture-arrow">⌁</span>
+            </div>
+          </div>
+        </section>
+
+        <div class="privacy-note">
+          <span class="privacy-icon" aria-hidden="true">◈</span>
+          <span><strong>Your camera stays local.</strong><small>Video is processed in your browser and is not uploaded.</small></span>
+        </div>
+      </aside>
+    </main>
+
+    <footer class="footerbar">
+      <span>SCHIZOPHYLLUM COMMUNE <i>·</i> A DIGITAL ORGANISM</span>
+      <span>THREE.JS <i>·</i> MEDIAPIPE <i>·</i> WEBGL</span>
+    </footer>
+  </div>
+
+  <section id="loadingScreen" class="loading-screen" role="status" aria-live="polite">
+    <div class="loader-card">
+      <div class="loader-orbit"><span></span><span></span><span></span></div>
+      <p class="panel-kicker">FIELD STUDY 001</p>
+      <h2>Growing your<br><em>particle field.</em></h2>
+      <p id="loadingMessage">Warming up the renderer and requesting camera access…</p>
+      <div class="loader-track"><span></span></div>
     </div>
+  </section>
 
-    <!-- Scripts -->
-    <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js"></script>
-    <script src="main.js"></script>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js"></script>
+  <script src="ui.js"></script>
+  <script src="main.js"></script>
 </body>
-
 </html>

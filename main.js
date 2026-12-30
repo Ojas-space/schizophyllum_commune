@@ -19,32 +19,54 @@ let particleVelocities = [];
 let particleColors = [];
 let targetExpansion = 1.0;
 let currentExpansion = 1.0;
-let colorHue = 220;
-let targetColorHue = 220;
+let colorHue = 190;
+let targetColorHue = 190;
 
 // FPS Counter
 let lastTime = performance.now();
 let frameCount = 0;
 let fps = 60;
 
+// UI and rendering state
+let simulationPaused = false;
+let paletteBaseHue = 190;
+let paletteHueSpread = 95;
+let frameSampleTime = performance.now();
+let frameSampleCount = 0;
+let cameraAvailable = false;
+
 // ============================================
 // INITIALIZATION
 // ============================================
 
 async function init() {
-    // Initialize Three.js
-    initThreeJS();
+    try {
+        initThreeJS();
+    } catch (error) {
+        console.error('WebGL initialization failed:', error);
+        window.ParticleUI?.setStatus('error', 'RENDERER UNAVAILABLE');
+        window.ParticleUI?.setLoadingMessage('This browser could not initialize WebGL. Try a browser with hardware acceleration enabled.');
+        window.ParticleUI?.hideLoading();
+        return;
+    }
 
-    // Initialize MediaPipe Hands
-    await initHandTracking();
+    window.ParticleUI?.setLoadingMessage('Opening your camera and preparing gesture tracking…');
+    let cameraReady = false;
+    try {
+        cameraReady = await initHandTracking();
+    } catch (error) {
+        console.error('Hand tracking initialization failed:', error);
+        window.ParticleUI?.setCameraStatus('unavailable', 'Hand tracking could not be initialized');
+    }
 
-    // Start animation loop
     animate();
-
-    // Hide loading screen
-    setTimeout(() => {
-        document.getElementById('loadingScreen').classList.add('hidden');
-    }, 1500);
+    window.ParticleUI?.setStatus(cameraReady ? 'active' : 'warning', cameraReady ? 'SYSTEM READY' : 'CAMERA NOT CONNECTED');
+    if (!cameraReady) {
+        window.ParticleUI?.toast('Camera unavailable. The particle field is still running.');
+        const hint = document.getElementById('stageHint');
+        if (hint) hint.textContent = 'Enable camera access to control the particle field';
+    }
+    window.setTimeout(() => window.ParticleUI?.hideLoading(), 500);
 }
 
 // ============================================
@@ -56,9 +78,10 @@ function initThreeJS() {
     scene = new THREE.Scene();
 
     // Camera
+    const stageSize = getStageDimensions();
     camera = new THREE.PerspectiveCamera(
         75,
-        window.innerWidth / window.innerHeight,
+        stageSize.width / stageSize.height,
         0.1,
         1000
     );
@@ -69,19 +92,25 @@ function initThreeJS() {
     renderer = new THREE.WebGLRenderer({
         canvas: canvas,
         antialias: true,
-        alpha: true
+        alpha: true,
+        powerPreference: 'high-performance'
     });
-    renderer.setSize(window.innerWidth, window.innerHeight);
-    renderer.setPixelRatio(window.devicePixelRatio);
-    renderer.setClearColor(0x000000, 1);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(stageSize.width, stageSize.height, false);
+    renderer.setClearColor(0x000000, 0);
 
     // Create particle system
     createParticleSystem();
 
 
 
-    // Handle window resize
+    // Keep the renderer sized to its stage across viewport and layout changes.
     window.addEventListener('resize', onWindowResize);
+    const stage = canvas.closest('.canvas-stage');
+    if (stage && 'ResizeObserver' in window) {
+        const observer = new ResizeObserver(onWindowResize);
+        observer.observe(stage);
+    }
 }
 
 function createParticleSystem() {
@@ -175,26 +204,59 @@ async function initHandTracking() {
         });
 
         videoElement.srcObject = stream;
+        videoElement.muted = true;
+        await videoElement.play();
+        cameraAvailable = true;
+        stream.getVideoTracks().forEach((track) => {
+            track.addEventListener('ended', () => {
+                cameraAvailable = false;
+                gestureData.handDetected = false;
+                window.ParticleUI?.setCameraStatus('unavailable', 'Camera stream ended');
+                window.ParticleUI?.setStatus('warning', 'CAMERA DISCONNECTED');
+            }, { once: true });
+        });
+        window.ParticleUI?.setCameraStatus('connected', 'Camera connected · local processing');
 
-
-
-        // Start processing video frames
+        // Start processing video frames only after a live stream is available.
         processVideoFrame();
+        return true;
 
     } catch (error) {
+        cameraAvailable = false;
+        const activeStream = videoElement && videoElement.srcObject;
+        if (activeStream && typeof activeStream.getTracks === 'function') {
+            activeStream.getTracks().forEach((track) => track.stop());
+            videoElement.srcObject = null;
+        }
         console.error('Camera access denied:', error);
+        const message = error && error.name === 'NotAllowedError'
+            ? 'Camera permission was denied'
+            : 'Camera unavailable · check your device';
+        window.ParticleUI?.setCameraStatus('permission', message);
+        return false;
     }
 }
 
 async function processVideoFrame() {
-    if (videoElement.readyState === videoElement.HAVE_ENOUGH_DATA) {
-        canvasElement.width = videoElement.videoWidth;
-        canvasElement.height = videoElement.videoHeight;
+    if (!cameraAvailable || !videoElement || !hands) return;
 
-        await hands.send({ image: videoElement });
+    try {
+        if (videoElement.readyState === videoElement.HAVE_ENOUGH_DATA &&
+            videoElement.videoWidth > 0 && videoElement.videoHeight > 0) {
+            if (canvasElement.width !== videoElement.videoWidth) {
+                canvasElement.width = videoElement.videoWidth;
+            }
+            if (canvasElement.height !== videoElement.videoHeight) {
+                canvasElement.height = videoElement.videoHeight;
+            }
+            await hands.send({ image: videoElement });
+        }
+    } catch (error) {
+        console.error('Hand tracking frame failed:', error);
+        window.ParticleUI?.setStatus('warning', 'TRACKING RETRYING');
+    } finally {
+        if (cameraAvailable) requestAnimationFrame(processVideoFrame);
     }
-
-    requestAnimationFrame(processVideoFrame);
 }
 
 // ============================================
@@ -206,7 +268,17 @@ function onHandResults(results) {
     canvasCtx.save();
     canvasCtx.clearRect(0, 0, canvasElement.width, canvasElement.height);
 
-    if (results.multiHandLandmarks && results.multiHandLandmarks.length > 0) {
+    const detectedHands = results.multiHandLandmarks ? results.multiHandLandmarks.length : 0;
+    window.ParticleUI?.updateMetrics({ hands: detectedHands });
+    const hint = document.getElementById('stageHint');
+    if (hint) {
+        hint.classList.toggle('is-hidden', detectedHands > 0);
+        hint.textContent = detectedHands > 0
+            ? 'Hands detected · move to shape the field'
+            : 'Bring your hands into the camera frame';
+    }
+
+    if (detectedHands > 0) {
         gestureData.handDetected = true;
 
         // Draw hand landmarks
@@ -227,6 +299,7 @@ function onHandResults(results) {
 
     } else {
         gestureData.handDetected = false;
+        targetExpansion = 1;
     }
 
     canvasCtx.restore();
@@ -259,8 +332,10 @@ function processGestures(handsData) {
 
         gestureData.handOpenness = distance;
 
-        // Update color based on hand openness
-        targetColorHue = 180 + (distance * 300);
+        // Map hand openness into the selected palette's narrower hue range.
+        const openness = Math.max(0, Math.min(1, (distance - 0.05) / 0.45));
+        targetColorHue = paletteBaseHue + (openness * paletteHueSpread);
+        targetExpansion = 1;
 
 
 
@@ -280,10 +355,19 @@ function processGestures(handsData) {
         );
 
         gestureData.handDistance = handDistance;
+        gestureData.palmCenter = {
+            x: (((palm1X + palm2X) / 2) - 0.5) * 800,
+            y: -(((palm1Y + palm2Y) / 2) - 0.5) * 600,
+            z: ((hand1[0].z + hand2[0].z) / 2) * 500
+        };
+        const opennessOne = Math.hypot(hand1[4].x - hand1[20].x, hand1[4].y - hand1[20].y);
+        const opennessTwo = Math.hypot(hand2[4].x - hand2[20].x, hand2[4].y - hand2[20].y);
+        gestureData.handOpenness = (opennessOne + opennessTwo) / 2;
+        const openness = Math.max(0, Math.min(1, (gestureData.handOpenness - 0.05) / 0.45));
+        targetColorHue = paletteBaseHue + (openness * paletteHueSpread);
 
-        // Map distance to expansion (0.5 to 3.0)
-        targetExpansion = 0.5 + (handDistance * 5);
-        targetExpansion = Math.max(0.3, Math.min(3.0, targetExpansion));
+        // Map distance to expansion (0.3 to 3.0).
+        targetExpansion = Math.max(0.3, Math.min(3.0, 0.5 + (handDistance * 5)));
 
 
     }
@@ -305,34 +389,43 @@ let time = 0;
 function animate() {
     requestAnimationFrame(animate);
 
-    time += 0.01;
-
-    // Smooth interpolation
-    currentExpansion += (targetExpansion - currentExpansion) * 0.05;
-    colorHue += (targetColorHue - colorHue) * 0.02;
-
-    // Calculate hand velocity
-    if (gestureData.handDetected && gestureData.palmCenter) {
-        if (previousPalmCenter) {
-            handVelocity = {
-                x: gestureData.palmCenter.x - previousPalmCenter.x,
-                y: gestureData.palmCenter.y - previousPalmCenter.y,
-                z: gestureData.palmCenter.z - previousPalmCenter.z
-            };
-        }
-        previousPalmCenter = { ...gestureData.palmCenter };
-    } else {
-        previousPalmCenter = null;
-        handVelocity = { x: 0, y: 0, z: 0 };
+    const now = performance.now();
+    frameSampleCount += 1;
+    const sampleElapsed = now - frameSampleTime;
+    if (sampleElapsed >= 1000) {
+        fps = Math.round((frameSampleCount * 1000) / sampleElapsed);
+        frameSampleCount = 0;
+        frameSampleTime = now;
+        window.ParticleUI?.updateMetrics({ fps, scale: currentExpansion });
     }
 
-    // Update particles
-    updateParticles();
+    if (!simulationPaused) {
+        time += 0.01;
 
-    // Rotate particle system slowly
-    particleSystem.rotation.y += 0.002; // Slightly faster rotation
+        // Smooth interpolation keeps gesture changes fluid.
+        currentExpansion += (targetExpansion - currentExpansion) * 0.05;
+        colorHue += (targetColorHue - colorHue) * 0.02;
 
-    // Render scene
+        // Calculate hand velocity for the particle wake effect.
+        if (gestureData.handDetected && gestureData.palmCenter) {
+            if (previousPalmCenter) {
+                handVelocity = {
+                    x: gestureData.palmCenter.x - previousPalmCenter.x,
+                    y: gestureData.palmCenter.y - previousPalmCenter.y,
+                    z: gestureData.palmCenter.z - previousPalmCenter.z
+                };
+            }
+            previousPalmCenter = { ...gestureData.palmCenter };
+        } else {
+            previousPalmCenter = null;
+            handVelocity = { x: 0, y: 0, z: 0 };
+        }
+
+        updateParticles();
+        particleSystem.rotation.y += 0.002;
+    }
+
+    // Keep rendering while paused so the last frame remains visible.
     renderer.render(scene, camera);
 }
 
@@ -378,9 +471,10 @@ function updateParticles() {
                 // Much stronger base force (was 2, now 15)
                 const power = 15;
 
-                particleVelocities[i].x += (dx / distance) * force * attractionStrength * power;
-                particleVelocities[i].y += (dy / distance) * force * attractionStrength * power;
-                particleVelocities[i].z += (dz / distance) * force * attractionStrength * power;
+                const safeDistance = Math.max(distance, 0.001);
+                particleVelocities[i].x += (dx / safeDistance) * force * attractionStrength * power;
+                particleVelocities[i].y += (dy / safeDistance) * force * attractionStrength * power;
+                particleVelocities[i].z += (dz / safeDistance) * force * attractionStrength * power;
 
                 // B. Drag/Wake Effect (Follow hand movement)
                 // Add a portion of hand velocity to particles near the hand
@@ -449,10 +543,20 @@ function updateParticles() {
 // UTILITY FUNCTIONS
 // ============================================
 
+function getStageDimensions() {
+    const canvas = document.getElementById('particleCanvas');
+    const stage = canvas ? canvas.closest('.canvas-stage') : null;
+    return {
+        width: Math.max(1, stage ? stage.clientWidth : window.innerWidth),
+        height: Math.max(1, stage ? stage.clientHeight : window.innerHeight)
+    };
+}
+
 function onWindowResize() {
-    camera.aspect = window.innerWidth / window.innerHeight;
+    const stageSize = getStageDimensions();
+    camera.aspect = stageSize.width / stageSize.height;
     camera.updateProjectionMatrix();
-    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setSize(stageSize.width, stageSize.height, false);
 }
 
 // MediaPipe drawing utilities
@@ -504,3 +608,63 @@ function drawLandmarks(ctx, landmarks, style) {
 
 // Initialize when page loads
 window.addEventListener('load', init);
+
+// ============================================
+// PUBLIC UI CONTROLS
+// ============================================
+
+function toggleSimulationPause() {
+    simulationPaused = !simulationPaused;
+    return simulationPaused;
+}
+
+function resetParticleField() {
+    if (!particleGeometry || !particlePositions.length) return false;
+
+    const positions = particleGeometry.attributes.position.array;
+    for (let i = 0; i < PARTICLE_COUNT; i++) {
+        const index = i * 3;
+        const origin = particlePositions[i];
+        positions[index] = origin.x;
+        positions[index + 1] = origin.y;
+        positions[index + 2] = origin.z;
+        particleVelocities[i] = { x: 0, y: 0, z: 0 };
+    }
+    particleGeometry.attributes.position.needsUpdate = true;
+    targetExpansion = 1;
+    currentExpansion = 1;
+    targetColorHue = paletteBaseHue;
+    colorHue = paletteBaseHue;
+    gestureData.handDetected = false;
+    previousPalmCenter = null;
+    handVelocity = { x: 0, y: 0, z: 0 };
+    window.ParticleUI?.updateMetrics({ scale: 1 });
+    return true;
+}
+
+function setParticlePalette(name) {
+    const palettes = {
+        aurora: { base: 155, spread: 95 },
+        ember: { base: 5, spread: 42 },
+        glacier: { base: 195, spread: 36 }
+    };
+    if (!Object.prototype.hasOwnProperty.call(palettes, name)) return false;
+    paletteBaseHue = palettes[name].base;
+    paletteHueSpread = palettes[name].spread;
+    targetColorHue = paletteBaseHue;
+    return true;
+}
+
+function setParticleSize(value) {
+    if (!particleMaterial) return false;
+    const size = Math.min(7, Math.max(1, Number(value) || 3));
+    particleMaterial.size = size;
+    return size;
+}
+
+window.ParticleApp = {
+    togglePause: toggleSimulationPause,
+    reset: resetParticleField,
+    setPalette: setParticlePalette,
+    setParticleSize
+};

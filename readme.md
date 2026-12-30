@@ -1,68 +1,81 @@
-# Interactive 3D Particle System
+# Schizophyllum Commune — Interactive Particle Lab
 
-A real-time, interactive 3D particle simulation controlled by hand gestures. This project combines **Three.js** for high-performance 3D rendering with **MediaPipe Hands** for computer vision-based hand tracking.
+A browser-based 3D particle field that responds to hand movement in real time. Three.js renders the simulation, while MediaPipe Hands interprets webcam input locally in the browser.
 
-## 🌟 Features
+## Experience
 
-*   **3D Particle Engine**: Renders 3,000+ interactive particles with organic, "breathing" idle animations.
-*   **Hand Tracking**: Uses your webcam to track hand positions and landmarks in real-time.
-*   **Physics-Based Interactions**:
-    *   **Repulsion/Attraction**: Open your hand to repel particles; close it to attract them.
-    *   **Wake/Drag**: Move your hand quickly to create a wake effect, dragging particles along with your movement.
-    *   **Expansion**: Use two hands to expand or contract the entire particle sphere (like zooming in/out).
-*   **Dynamic Visuals**: Particle colors and sizes shift dynamically based on interaction states (speed, hand openness).
+- **3,000-point particle field** with a soft, organic idle motion.
+- **Gesture interaction:** an open palm pushes particles away; a closed fist draws them inward.
+- **Two-hand scaling:** move your hands apart to expand the field and closer together to contract it.
+- **Motion wake:** move your hand through the frame to leave a trail of particle movement.
+- **Live dashboard:** frame rate, tracked hands, field scale, camera status, and a compact gesture guide.
+- **Appearance controls:** choose Aurora, Ember, or Glacier colours and adjust particle size.
+- **Playback controls:** pause, resume, or reset the field at any time.
 
-## 🛠️ Technologies Used
+## Run locally
 
-*   **[Three.js](https://threejs.org/)**: 3D library for WebGL rendering.
-*   **[MediaPipe Hands](https://developers.google.com/mediapipe/solutions/vision/hand_landmarker)**: Machine learning solution for high-fidelity hand and finger tracking.
-*   **HTML5/CSS3**: Structure and styling for the overlay UI.
-*   **Vanilla JavaScript**: Core application logic.
+The webcam API requires a secure browser context. Use `localhost` for local development rather than opening the HTML file directly.
 
-## 🚀 Getting Started
+1. Clone the repository:
+   ```bash
+   git clone https://github.com/Ojas-space/schizophyllum_commune.git
+   cd schizophyllum_commune
+   ```
+2. Start a local web server:
+   ```bash
+   python -m http.server 8000
+   ```
+3. Open [http://localhost:8000](http://localhost:8000) in a browser.
+4. Allow camera access when prompted and place one or both hands in view.
 
-### Prerequisites
+A recent version of Chrome, Edge, or Firefox with WebGL support and a working webcam is recommended. Three.js and MediaPipe are loaded from jsDelivr, so an internet connection is required for the libraries.
 
-*   A modern web browser (Chrome, Firefox, Edge, Safari) that supports WebGL and camera access.
-*   A webcam.
+## Controls
 
-### Installation & Usage
+| Input | Result |
+| --- | --- |
+| Open palm | Repel nearby particles |
+| Closed fist | Attract nearby particles |
+| Move one hand | Influence the field and create a wake |
+| Move two hands apart / together | Expand / contract the particle field |
+| Appearance panel | Change palette and point size |
+| Pause button | Freeze / resume simulation |
+| Reset field | Restore the original particle positions |
 
-1.  **Clone or Download** the repository to your local machine.
-2.  **Serve the files**: Due to browser security restrictions on camera access and module loading, you **cannot** simply open `index.html` directly from your file system (`file://`). You must serve it via a local web server.
+### Keyboard shortcuts
 
-    **Using Python (easiest):**
-    ```bash
-    # Run this command in the project directory
-    python3 -m http.server
-    ```
-    Then open `http://localhost:8000` in your browser.
+| Key | Action |
+| --- | --- |
+| `Space` | Pause / resume |
+| `R` | Reset the particle field |
+| `H` | Hide / show the camera preview |
 
-    **Using VS Code Live Server:**
-    *   Install the "Live Server" extension.
-    *   Right-click `index.html` and select "Open with Live Server".
+## Deployment
 
-3.  **Allow Camera Access**: When prompted by the browser, allow access to your webcam.
+The repository includes GitHub Actions workflows for JavaScript syntax checks and interface smoke checks. After changes are merged into `master`, the Pages workflow publishes the static site. Once the first deployment succeeds, the site is available at:
 
-## ✋ Controls & Gestures
+[https://ojas-space.github.io/schizophyllum_commune/](https://ojas-space.github.io/schizophyllum_commune/)
 
-| Gesture | Action | Description |
-| :--- | :--- | :--- |
-| **One Hand Move** | **Interact** | Move your hand through the cloud to disrupt particles. They react to your hand's position and velocity. |
-| **Open Palm** | **Repel** | Keep your fingers open (flat palm) to push particles away (Force Field effect). |
-| **Closed Fist** | **Attract** | Close your fingers (make a fist) to pull particles towards your hand (Gravity Well effect). |
-| **Two Hands** | **Resize** | Move two hands apart to **expand** the particle sphere. Move them together to **contract** it. |
-| **Hand Open/Close** | **Color** | The openness of your hand also dynamically shifts the hue of the particles. |
+The repository's **Settings → Pages** must allow GitHub Actions as the build and deployment source.
 
-## ⚙️ Customization
+## Project structure
 
-You can tweak the simulation parameters in `main.js`:
+- `index.html` — dashboard layout and application shell.
+- `style.css` — design tokens, responsive layout, panels, and interaction states.
+- `ui.js` — dashboard status, controls, keyboard shortcuts, and toast feedback.
+- `main.js` — Three.js particle simulation and MediaPipe hand tracking.
+- `scripts/smoke-check.mjs` — dependency-free structural smoke checks.
 
-*   **`PARTICLE_COUNT`**: Adjust the number of particles (default: 3000).
-*   **`interactionRadius`**: Change how far the hand influence reaches (default: 500).
-*   **`power`**: Adjust the strength of the attraction/repulsion force (default: 15).
-*   **`spring`**: Control how quickly particles return to their original idle positions (stiffness).
+## Camera privacy
 
-## 📝 License
+The webcam stream is read by the browser and passed to the local MediaPipe tracking code. This project does not contain an upload endpoint or send camera frames to an application server. The third-party tracking and rendering libraries are fetched from jsDelivr.
 
-This project is open-source and available for personal and educational use.
+## Technology
+
+- [Three.js](https://threejs.org/) for WebGL rendering.
+- [MediaPipe Hands](https://developers.google.com/mediapipe/solutions/vision/hand_landmarker) for hand landmarks.
+- HTML, CSS, and vanilla JavaScript for the interface and application logic.
+
+## License
+
+Open-source project for personal and educational use.
