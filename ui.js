@@ -122,6 +122,23 @@
     });
   }
 
+  // Keyboard shortcuts: Space pauses, R resets, and H hides/shows the camera preview.
+  window.addEventListener('keydown', (event) => {
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
+    const target = event.target;
+    if (target && /INPUT|TEXTAREA|SELECT/.test(target.tagName)) return;
+    if (target && target.isContentEditable) return;
+
+    if (event.code === 'Space') {
+      event.preventDefault();
+      pauseButton?.click();
+    } else if (event.code === 'KeyR') {
+      resetButton?.click();
+    } else if (event.code === 'KeyH') {
+      cameraToggle?.click();
+    }
+  });
+
   window.ParticleUI = { setStatus, setCameraStatus, setLoadingMessage, hideLoading, updateMetrics, toast };
   setStatus('loading', 'INITIALIZING');
   setCameraStatus('standby', 'Allow camera access to begin');
