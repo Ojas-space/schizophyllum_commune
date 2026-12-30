@@ -301,7 +301,7 @@ function processGestures(handsData) {
         gestureData.handOpenness = distance;
 
         // Update color based on hand openness
-        targetColorHue = 180 + (distance * 300);
+        targetColorHue = paletteBaseHue + (distance * 300);
 
 
 
@@ -564,3 +564,55 @@ function drawLandmarks(ctx, landmarks, style) {
 
 // Initialize when page loads
 window.addEventListener('load', init);
+
+// ============================================
+// PUBLIC UI CONTROLS
+// ============================================
+
+function toggleSimulationPause() {
+    simulationPaused = !simulationPaused;
+    return simulationPaused;
+}
+
+function resetParticleField() {
+    if (!particleGeometry || !particlePositions.length) return false;
+
+    const positions = particleGeometry.attributes.position.array;
+    for (let i = 0; i < PARTICLE_COUNT; i++) {
+        const index = i * 3;
+        const origin = particlePositions[i];
+        positions[index] = origin.x;
+        positions[index + 1] = origin.y;
+        positions[index + 2] = origin.z;
+        particleVelocities[i] = { x: 0, y: 0, z: 0 };
+    }
+    particleGeometry.attributes.position.needsUpdate = true;
+    targetExpansion = 1;
+    currentExpansion = 1;
+    targetColorHue = paletteBaseHue;
+    colorHue = paletteBaseHue;
+    window.ParticleUI?.updateMetrics({ scale: 1 });
+    return true;
+}
+
+function setParticlePalette(name) {
+    const palettes = { aurora: 190, ember: 18, glacier: 205 };
+    if (!Object.prototype.hasOwnProperty.call(palettes, name)) return false;
+    paletteBaseHue = palettes[name];
+    targetColorHue = paletteBaseHue;
+    return true;
+}
+
+function setParticleSize(value) {
+    if (!particleMaterial) return false;
+    const size = Math.min(7, Math.max(1, Number(value) || 3));
+    particleMaterial.size = size;
+    return size;
+}
+
+window.ParticleApp = {
+    togglePause: toggleSimulationPause,
+    reset: resetParticleField,
+    setPalette: setParticlePalette,
+    setParticleSize
+};
