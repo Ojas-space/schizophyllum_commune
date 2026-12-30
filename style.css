@@ -42,3 +42,10 @@ button,input{font:inherit}button{color:inherit}button:focus-visible,input:focus-
 .stage-coordinate b{color:#dfe9e6;font-weight:400}.stage-bottom-hint{color:rgba(193,211,205,.43)}
 .stage-center-hint{position:absolute;z-index:3;left:50%;bottom:54px;transform:translateX(-50%);display:flex;align-items:center;gap:9px;width:max-content;max-width:calc(100% - 32px);padding:9px 13px;border:1px solid rgba(185,218,202,.12);border-radius:999px;color:rgba(208,224,216,.56);background:rgba(8,13,18,.42);backdrop-filter:blur(14px);font:9px var(--mono);letter-spacing:.04em;transition:opacity .25s ease}
 .stage-center-hint.is-hidden{opacity:0}.hint-crosshair{color:var(--mint);font-size:15px}
+
+
+.metrics-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;padding-top:12px}
+.metric-card{min-height:102px;padding:15px 16px 13px;border:1px solid var(--line);border-radius:var(--radius-sm);background:linear-gradient(145deg,rgba(19,27,38,.83),rgba(13,19,29,.78))}
+.metric-label,.metric-foot{display:block;color:var(--dim);font:8px var(--mono);letter-spacing:.13em}
+.metric-value{display:flex;align-items:baseline;gap:6px;margin:9px 0 6px;color:#edf5f0;font-size:27px;line-height:1;letter-spacing:-.04em;font-weight:500}
+.metric-value small{color:var(--muted);font:10px var(--mono);letter-spacing:0}.metric-foot{color:#687685;font-size:7px}
