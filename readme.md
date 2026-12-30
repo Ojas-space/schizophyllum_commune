@@ -50,12 +50,21 @@ A recent version of Chrome, Edge, or Firefox with WebGL support and a working we
 | `R` | Reset the particle field |
 | `H` | Hide / show the camera preview |
 
+## Deployment
+
+The repository includes GitHub Actions workflows for JavaScript syntax checks and interface smoke checks. After changes are merged into `master`, the Pages workflow publishes the static site. Once the first deployment succeeds, the site is available at:
+
+[https://ojas-space.github.io/schizophyllum_commune/](https://ojas-space.github.io/schizophyllum_commune/)
+
+The repository's **Settings → Pages** must allow GitHub Actions as the build and deployment source.
+
 ## Project structure
 
 - `index.html` — dashboard layout and application shell.
 - `style.css` — design tokens, responsive layout, panels, and interaction states.
 - `ui.js` — dashboard status, controls, keyboard shortcuts, and toast feedback.
 - `main.js` — Three.js particle simulation and MediaPipe hand tracking.
+- `scripts/smoke-check.mjs` — dependency-free structural smoke checks.
 
 ## Camera privacy
 
