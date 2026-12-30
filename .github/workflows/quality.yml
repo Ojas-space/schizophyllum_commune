@@ -1,0 +1,28 @@
+name: UI quality checks
+
+on:
+  pull_request:
+    branches: [master]
+  push:
+    branches: [master, ui/particle-lab-refresh]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Validate JavaScript syntax
+        run: |
+          node --check main.js
+          node --check ui.js
+          node --check scripts/smoke-check.mjs
+      - name: Run interface smoke checks
+        run: node scripts/smoke-check.mjs
