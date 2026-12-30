@@ -27,6 +27,13 @@ let lastTime = performance.now();
 let frameCount = 0;
 let fps = 60;
 
+// UI and rendering state
+let simulationPaused = false;
+let paletteBaseHue = 190;
+let frameSampleTime = performance.now();
+let frameSampleCount = 0;
+let cameraAvailable = false;
+
 // ============================================
 // INITIALIZATION
 // ============================================
@@ -56,9 +63,10 @@ function initThreeJS() {
     scene = new THREE.Scene();
 
     // Camera
+    const stageSize = getStageDimensions();
     camera = new THREE.PerspectiveCamera(
         75,
-        window.innerWidth / window.innerHeight,
+        stageSize.width / stageSize.height,
         0.1,
         1000
     );
@@ -69,11 +77,12 @@ function initThreeJS() {
     renderer = new THREE.WebGLRenderer({
         canvas: canvas,
         antialias: true,
-        alpha: true
+        alpha: true,
+        powerPreference: 'high-performance'
     });
-    renderer.setSize(window.innerWidth, window.innerHeight);
-    renderer.setPixelRatio(window.devicePixelRatio);
-    renderer.setClearColor(0x000000, 1);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(stageSize.width, stageSize.height, false);
+    renderer.setClearColor(0x000000, 0);
 
     // Create particle system
     createParticleSystem();
@@ -449,10 +458,20 @@ function updateParticles() {
 // UTILITY FUNCTIONS
 // ============================================
 
+function getStageDimensions() {
+    const canvas = document.getElementById('particleCanvas');
+    const stage = canvas ? canvas.closest('.canvas-stage') : null;
+    return {
+        width: Math.max(1, stage ? stage.clientWidth : window.innerWidth),
+        height: Math.max(1, stage ? stage.clientHeight : window.innerHeight)
+    };
+}
+
 function onWindowResize() {
-    camera.aspect = window.innerWidth / window.innerHeight;
+    const stageSize = getStageDimensions();
+    camera.aspect = stageSize.width / stageSize.height;
     camera.updateProjectionMatrix();
-    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setSize(stageSize.width, stageSize.height, false);
 }
 
 // MediaPipe drawing utilities
