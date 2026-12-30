@@ -57,6 +57,32 @@
     toastTimer = window.setTimeout(() => element.classList.remove('is-visible'), 2600);
   }
 
+
+
+  // Simulation transport controls
+  const pauseButton = byId('pauseButton');
+  if (pauseButton) {
+    pauseButton.addEventListener('click', () => {
+      const paused = window.ParticleApp?.togglePause?.();
+      if (typeof paused !== 'boolean') return;
+      pauseButton.setAttribute('aria-pressed', String(paused));
+      const label = byId('pauseButtonText');
+      const icon = pauseButton.querySelector('.button-icon');
+      if (label) label.textContent = paused ? 'Resume' : 'Pause';
+      if (icon) icon.textContent = paused ? '▶' : 'Ⅱ';
+      setStatus(paused ? 'paused' : 'active', paused ? 'FIELD PAUSED' : 'SYSTEM READY');
+      toast(paused ? 'Particle field paused' : 'Particle field resumed');
+    });
+  }
+
+  const resetButton = byId('resetButton');
+  if (resetButton) {
+    resetButton.addEventListener('click', () => {
+      const reset = window.ParticleApp?.reset?.();
+      if (reset) toast('Particle field restored to its original shape');
+    });
+  }
+
   window.ParticleUI = { setStatus, setCameraStatus, setLoadingMessage, hideLoading, updateMetrics, toast };
   setStatus('loading', 'INITIALIZING');
   setCameraStatus('standby', 'Allow camera access to begin');
