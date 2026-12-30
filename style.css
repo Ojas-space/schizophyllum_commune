@@ -129,3 +129,10 @@ button,input{font:inherit}button{color:inherit}button:focus-visible,input:focus-
 .metrics-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.metric-card{min-height:91px}.side-column{grid-template-columns:minmax(0,1fr)}.camera-card{grid-column:auto}.camera-viewport{height:210px}
 .footerbar{flex-direction:column;gap:7px;font-size:7px}.loader-card{padding:28px}}
 @media(max-width:380px){.brand-copy strong{letter-spacing:.07em}.button{padding:0 11px}.metric-value{font-size:24px}}
+
+
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+button:disabled{cursor:not-allowed;opacity:.5}
+.camera-card,.control-card,.gestures-card,.metric-card{transition:border-color .25s ease,background .25s ease}
+.metric-card:hover{border-color:rgba(157,229,194,.2);background:linear-gradient(145deg,rgba(22,34,42,.9),rgba(13,19,29,.82))}
+.is-paused .stage-live i{background:#efbd77;box-shadow:0 0 10px rgba(239,189,119,.5)}.is-paused .stage-live{color:#e7cda5}
