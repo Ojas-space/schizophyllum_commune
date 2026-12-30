@@ -223,6 +223,11 @@ async function initHandTracking() {
 
     } catch (error) {
         cameraAvailable = false;
+        const activeStream = videoElement && videoElement.srcObject;
+        if (activeStream && typeof activeStream.getTracks === 'function') {
+            activeStream.getTracks().forEach((track) => track.stop());
+            videoElement.srcObject = null;
+        }
         console.error('Camera access denied:', error);
         const message = error && error.name === 'NotAllowedError'
             ? 'Camera permission was denied'
