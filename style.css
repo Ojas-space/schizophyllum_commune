@@ -119,3 +119,13 @@ button,input{font:inherit}button{color:inherit}button:focus-visible,input:focus-
 @keyframes loadbar{0%{transform:translateX(-110%)}100%{transform:translateX(320%)}}
 .toast{position:fixed;z-index:1200;right:26px;bottom:24px;max-width:min(360px,calc(100vw - 40px));padding:12px 15px;border:1px solid rgba(157,229,194,.25);border-radius:11px;color:#dcebe3;background:rgba(15,25,26,.94);box-shadow:0 12px 40px rgba(0,0,0,.3);font-size:11px;opacity:0;transform:translateY(9px);pointer-events:none;transition:.25s ease}
 .toast.is-visible{opacity:1;transform:translateY(0)}
+
+
+@media(max-width:1120px){.app-shell{padding:0 26px}.workspace{grid-template-columns:minmax(0,1fr) 310px;gap:17px}.canvas-stage{min-height:440px}.stage-intro{align-items:flex-start;flex-direction:column}.intro-actions{align-self:flex-end;margin-top:-5px}}
+@media(max-width:860px){.workspace{grid-template-columns:minmax(0,1fr)}.side-column{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}.camera-card{grid-column:1/-1}.camera-viewport{height:clamp(180px,35vw,270px)}.privacy-note{align-self:center;padding:10px}.stage-intro{flex-direction:row;align-items:flex-end}.intro-actions{align-self:flex-end;margin:0}}
+@media(max-width:620px){.app-shell{padding:0 16px}.topbar{min-height:72px}.brand-mark{width:34px;height:34px}.brand-copy strong{font-size:9px}.brand-copy small{font-size:7px}.topbar-right{gap:10px}.build-label,.topbar-divider{display:none}.system-status{font-size:8px}
+.workspace{padding-top:24px}.stage-intro{display:block;padding-bottom:18px}.stage-intro h1{font-size:clamp(39px,12vw,52px)}.intro-copy{margin-top:12px;font-size:12px}.intro-actions{justify-content:flex-start;margin-top:18px}
+.canvas-stage{height:430px;min-height:360px;border-radius:17px}.stage-topline,.stage-bottomline{left:14px;right:14px;font-size:7px}.stage-bottom-hint{display:none}.stage-center-hint{font-size:8px}
+.metrics-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.metric-card{min-height:91px}.side-column{grid-template-columns:minmax(0,1fr)}.camera-card{grid-column:auto}.camera-viewport{height:210px}
+.footerbar{flex-direction:column;gap:7px;font-size:7px}.loader-card{padding:28px}}
+@media(max-width:380px){.brand-copy strong{letter-spacing:.07em}.button{padding:0 11px}.metric-value{font-size:24px}}
