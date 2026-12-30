@@ -39,19 +39,33 @@ let cameraAvailable = false;
 // ============================================
 
 async function init() {
-    // Initialize Three.js
-    initThreeJS();
+    try {
+        initThreeJS();
+    } catch (error) {
+        console.error('WebGL initialization failed:', error);
+        window.ParticleUI?.setStatus('error', 'RENDERER UNAVAILABLE');
+        window.ParticleUI?.setLoadingMessage('This browser could not initialize WebGL. Try a browser with hardware acceleration enabled.');
+        window.ParticleUI?.hideLoading();
+        return;
+    }
 
-    // Initialize MediaPipe Hands
-    await initHandTracking();
+    window.ParticleUI?.setLoadingMessage('Opening your camera and preparing gesture tracking…');
+    let cameraReady = false;
+    try {
+        cameraReady = await initHandTracking();
+    } catch (error) {
+        console.error('Hand tracking initialization failed:', error);
+        window.ParticleUI?.setCameraStatus('unavailable', 'Hand tracking could not be initialized');
+    }
 
-    // Start animation loop
     animate();
-
-    // Hide loading screen
-    setTimeout(() => {
-        document.getElementById('loadingScreen').classList.add('hidden');
-    }, 1500);
+    window.ParticleUI?.setStatus(cameraReady ? 'active' : 'warning', cameraReady ? 'SYSTEM READY' : 'CAMERA NOT CONNECTED');
+    if (!cameraReady) {
+        window.ParticleUI?.toast('Camera unavailable. The particle field is still running.');
+        const hint = document.getElementById('stageHint');
+        if (hint) hint.textContent = 'Enable camera access to control the particle field';
+    }
+    window.setTimeout(() => window.ParticleUI?.hideLoading(), 500);
 }
 
 // ============================================
